@@ -1,1 +1,8 @@
-# Instructions for installing and configuring OpenVPN
+# Overview
+Stuff stuff stuff
+
+# Purpose
+Allowing for secure connections
+
+# Installation
+TBA
