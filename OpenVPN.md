@@ -21,7 +21,7 @@ sudo ./clean-all
 ## 
 # sed -ir 
 ### figure out how to distribute password
-./pkitool --pass --server [name]
+./pkitool --pass --server [name]'''
 # do for each userl
 ./pkitool --pass Dude
 '''
