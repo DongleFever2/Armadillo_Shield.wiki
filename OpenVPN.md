@@ -100,11 +100,12 @@ Made client.conf: [Same as server.conf, added comments but not very detailed on 
 
 	verb 3                                  # Verbose 3 [1-5]
  
-I stood up 3 linux boxes [OpenVPN Server and 2 clients then I setup the server with the instructions above and generated 2 client's cert/keys. I then made the rules on the server for Forwarding IPv4 traffic across to eth0. Then i started the openvpn server with the server.conf file [a lot of trial and error...]. I then connected to the server with the client.conf files [once again, a lot of trial and error]. I successfully connected both clients to the VPN Server and was forwarding traffic to google.com! 
+I stood up 3 linux boxes [OpenVPN Server and 2 clients] then I setup the server with the instructions above and generated 2 client's cert/keys. I then made the rules on the server for Forwarding IPv4 traffic across to eth0. Then i started the openvpn server with the server.conf file [a lot of trial and error...]. I then connected to the server with the client.conf files [once again, a lot of trial and error]. I successfully connected both clients to the VPN Server and was forwarding traffic to google.com! 
 
 TODO:
- Complete the Server/Client template .conf files [I am pretty sure we are aiming for a lot more options in these files to ensure a bridged connection and such!]
+ Complete the Server/Client template .conf files [I am pretty sure we are aiming for a lot more options in these files to ensure a bridged connection and such]
  Build autogen script for user's cert's/key's.
- 
- 
+ Do we want an intermediate CA?
+ More research on bridging and forwarding of traffic
+ etc..
 ```
