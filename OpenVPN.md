@@ -6,7 +6,7 @@ https://gist.github.com/hcooper/814247/
 Allowing for secure connections
 
 # Installation
-`sudo apt-get install openvpn bridge-utils
+'''sudo apt-get install openvpn bridge-utils
 apt-get install easy-rsa
 cd /usr/share/easy-rsa
 #####
@@ -23,4 +23,5 @@ sudo ./clean-all
 ### figure out how to distribute password
 ./pkitool --pass --server [name]
 # do for each userl
-./pkitool --pass Dude`
+./pkitool --pass Dude
+'''
