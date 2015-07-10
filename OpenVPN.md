@@ -6,6 +6,6 @@ https://gist.github.com/hcooper/814247/
 Allowing for secure connections
 
 # Installation
-```python
-print "hello"
+```shell
+#print "hello"
 ```
