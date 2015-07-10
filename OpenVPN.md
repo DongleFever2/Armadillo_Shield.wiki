@@ -6,5 +6,5 @@ https://gist.github.com/hcooper/814247/
 Allowing for secure connections
 
 # Installation
-> test
+> test <
 test
