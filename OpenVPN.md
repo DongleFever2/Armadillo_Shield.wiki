@@ -108,4 +108,181 @@ TODO:
  Do we want an intermediate CA?
  More research on bridging and forwarding of traffic
  etc..
+
+
+
+
+
+
+IPTables Script: (a lot)
+Below is my IPTABLES configuration.  This is a script that you can run from the command line as root to execute.
+
+echo '--------PicketFence IPTables Configuration--------'
+
+#----Variables----#
+WAN_IF=eth0
+LAN_IF=eth1
+VPN_IF=tun0
+LAN_NET=192.168.xxx.0/yy
+VPN_NET=192.168.zzz.0/aa
+LAN_SERVER_IP=192.168.xxx.1
+LAN_BCAST_IP=192.168.xxx.31
+VPN_BCAST_IP=192.168.zzz.15
+
+UPNP_BCAST=239.255.255.250/32
+
+LIMIT=1/minute
+LIMIT_BURST=5
+FLIMIT_BURST=1
+FLIMIT=6/hour
+#-----------------#
+
+# Reset and configure default policies to DROP!
+echo 'Resetting IPtables...'
+iptables -F
+iptables -F INPUT
+iptables -F OUTPUT
+iptables -F FORWARD
+iptables -F -t nat
+iptables -F -t mangle
+iptables -X
+iptables -Z
+
+iptables -P INPUT DROP
+iptables -P OUTPUT DROP
+iptables -P FORWARD DROP
+
+#
+# LOOPBACK: Allow loopback interface
+#
+echo 'Configuring Loopback Rules'
+iptables -A OUTPUT -o lo -j ACCEPT
+iptables -A INPUT -i lo -j ACCEPT
+
+#
+# VPN Net: Allow Tun0 Interface
+#
+echo 'Configuring VPN Rules'
+iptables -A OUTPUT -o $VPN_IF -d $VPN_NET -j ACCEPT
+iptables -A INPUT -i $VPN_IF -s $VPN_NET -j ACCEPT
+iptables -A FORWARD -i $VPN_IF -o $LAN_IF -s $VPN_NET -d $LAN_NET -j ACCEPT
+iptables -A FORWARD -i $LAN_IF -o $VPN_IF -s $LAN_NET -d $VPN_NET -j ACCEPT
+
+#
+# WAN: Allow PicketFence to connect to the WAN with limitations
+#
+echo 'Configuring WAN Rules'
+iptables -A OUTPUT -o $WAN_IF -j ACCEPT
+
+# Inbound SSH allowed
+iptables -A INPUT -i $WAN_IF -p tcp --dport 22 -m limit --limit $FLIMIT --limit-burst $FLIMIT_BURST \
+        -j LOG --log-level 4 --log-prefix "IPTables - WAN ACCEPT: "
+iptables -A INPUT -i $WAN_IF -p tcp --dport 22 \
+-m state --state NEW -j ACCEPT
+
+# Inbound OpenVPN allowed
+iptables -A INPUT -i $WAN_IF -p udp --dport 1944 -m limit --limit $FLIMIT --limit-burst $FLIMIT_BURST \
+        -j LOG --log-level 4 --log-prefix "IPTables - WAN ACCEPT: "
+iptables -A INPUT -i $WAN_IF -p udp --dport 1944 \
+-m state --state NEW -j ACCEPT
+
+# Allow established & related connections to return through...
+iptables -A INPUT -i $WAN_IF -m state --state ESTABLISHED,RELATED -j ACCEPT
+
+#
+# LAN: Allow PicketFence to connect to the LAN with restrictions
+#
+# -- Allow PicketFence to connect outward to anyone on the LAN --
+echo 'Configuring LAN Rules'
+iptables -A OUTPUT -o $LAN_IF -d $LAN_NET -j ACCEPT
+
+# -- Allow PicketFence to receive SSH, HTTP/S, Proxy, DHCP, NTP, Splunk requests --
+iptables -A INPUT -i $LAN_IF -s $LAN_NET -d $LAN_SERVER_IP -p tcp -m multiport --dports 22,53,3128,3129,3130,8000,8089 \
+-m state --state NEW -j ACCEPT
+iptables -A INPUT -i $LAN_IF -s $LAN_NET -d $LAN_SERVER_IP -p udp -m multiport --dports 53,67,68,123,1944 \
+-m state --state NEW -j ACCEPT
+
+# -- Allow Picketfence to receive anything that is the product of an established or related connection to the above --
+iptables -A INPUT -i $LAN_IF -s $LAN_NET -d $LAN_SERVER_IP -m state --state ESTABLISHED,RELATED -j ACCEPT
+
+# -- Allow PicketFence to receive Ping requests & replies over LAN --
+iptables -A INPUT -i $LAN_IF -s $LAN_NET -p icmp --icmp-type echo-request -j ACCEPT
+iptables -A INPUT -i $LAN_IF -s $LAN_NET -p icmp --icmp-type echo-reply -j ACCEPT
+
+# -- Log & Reject anything else! --
+iptables -A INPUT -i $LAN_IF -d $LAN_SERVER_IP -m limit --limit $LIMIT --limit-burst $LIMIT_BURST \
+-j LOG --log-level 5 --log-prefix "IPTables - LAN REJECT: "
+
+iptables -A INPUT -i $VPN_IF -d $LAN_SERVER_IP -m limit --limit $LIMIT --limit-burst $LIMIT_BURST \
+-j LOG --log-level 5 --log-prefix "IPTables - VPN REJECT: "
+
+# -- The below is to send reject messages that fool port scanners -- 
+iptables -A INPUT -p tcp -i $LAN_IF -d $LAN_SERVER_IP -j REJECT --reject-with tcp-reset
+iptables -A INPUT -p udp -i $LAN_IF -d $LAN_SERVER_IP -j REJECT --reject-with icmp-port-unreachable
+
+#
+# NAT Configuration
+#
+echo 'Setting up NAT'
+# -- Setup Masquerading --
+iptables -A POSTROUTING -t nat -o $WAN_IF -s $LAN_NET -d 0/0 -j MASQUERADE
+iptables -A POSTROUTING -t nat -o $WAN_IF -s $VPN_NET -d 0/0 -j MASQUERADE
+
+# -- Forward *only* ESTABLISHED inbound to the WAN --
+iptables -A FORWARD -i $LAN_IF -o $WAN_IF -s $LAN_NET -m limit --limit $LIMIT --limit-burst $LIMIT_BURST \
+-j LOG --log-level 5 --log-prefix "IPTables - LAN FORWARD: "
+iptables -A FORWARD -t filter -i $LAN_IF -o $WAN_IF -s $LAN_NET -j ACCEPT 
+
+iptables -A FORWARD -i $VPN_IF -o $WAN_IF -s $VPN_NET -m limit --limit $LIMIT --limit-burst $LIMIT_BURST \
+-j LOG --log-level 5 --log-prefix "IPTables - VPN FORWARD: "
+iptables -A FORWARD -t filter -i $VPN_IF -o $WAN_IF -s $VPN_NET -j ACCEPT
+
+iptables -A FORWARD -t filter -o $LAN_IF -i $WAN_IF -d $LAN_NET -m state --state ESTABLISHED -j ACCEPT
+iptables -A FORWARD -t filter -o $VPN_IF -i $WAN_IF -d $VPN_NET -m state --state ESTABLISHED -j ACCEPT
+
+echo 'Configuring Transparent Proxy Port Forwarding'
+# -- Transparently redirect HTTP Port 80,8000,8008,8009,8080,8081,8090,8118,8123 to 3129 for transparent proxying! --
+# -- ** Oh - and don't transparently route things on the internal net ** -- 
+iptables -t nat -A PREROUTING -i $LAN_IF ! -d $LAN_NET -p tcp -m multiport \
+--dports 80,8000,8008,8009,8080,8081,8090,8118,8123 -j REDIRECT \
+--to-port 3129
+
+iptables -t nat -A PREROUTING -i $VPN_IF ! -d $LAN_NET -p tcp -m multiport \
+--dports 80,8000,8008,8009,8080,8081,8090,8118,8123 -j DNAT \
+--to $LAN_SERVER_IP:3129
+
+# -- Transparently redirect HTTPS Port 443, 8443 to 3130 for proxying! --
+iptables -t nat -A PREROUTING -i $LAN_IF ! -d $LAN_NET -p tcp -m multiport \
+--dports 443,8443 -j REDIRECT \
+--to-port 3130
+
+iptables -t nat -A PREROUTING -i $VPN_IF ! -d $LAN_NET -p tcp -m multiport \
+--dports 443,8443 -j DNAT \
+--to $LAN_SERVER_IP:3130
+
+#
+# Drop *noisy* stuff that is normal
+#
+echo 'Dropping noisy stuff'
+iptables -A INPUT -i $WAN_IF -p udp --sport bootps -j DROP
+
+#
+# Log WAN stuff that doesn't match built-in chains
+#
+echo 'Configuring Logging Rules'
+iptables -A INPUT -i $WAN_IF -m limit --limit $LIMIT --limit-burst $LIMIT_BURST \
+        -j LOG --log-level 4 --log-prefix "IPTables - WAN DROP: "
+iptables -A OUTPUT -o $WAN_IF -m limit --limit $LIMIT --limit-burst $LIMIT_BURST \
+-j LOG --log-level 4 --log-prefix "IPTables - WAN DROP: "
+
+#
+# Drop stuff from the outside! 
+#
+echo 'Configuring Default Drop Rules'
+iptables -A INPUT -i $WAN_IF -j DROP
+iptables -A OUTPUT -o $WAN_IF -j DROP
+iptables -A FORWARD -i $WAN_IF -j DROP
+iptables -A FORWARD -o $WAN_IF -j DROP
+
+echo '--------*end* PicketFence IPTables Configuration--------'
 ```
