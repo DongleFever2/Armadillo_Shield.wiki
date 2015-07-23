@@ -103,10 +103,11 @@ Made client.conf: [Same as server.conf, added comments but not very detailed on 
 I stood up 3 linux boxes [OpenVPN Server and 2 clients] then I setup the server with the instructions above and generated 2 client's cert/keys. I then made the rules on the server for Forwarding IPv4 traffic across to eth0. Then i started the openvpn server with the server.conf file [a lot of trial and error...]. I then connected to the server with the client.conf files [once again, a lot of trial and error]. I successfully connected both clients to the VPN Server and was forwarding traffic to google.com! 
 
 TODO:
- Complete the Server/Client template .conf files [I am pretty sure we are aiming for a lot more options in these files to ensure a bridged connection and such]
+ Complete the Server/Client template .conf files [Ensure client is getting the correct options to not break the main connection from client >> aggregator]
  Build autogen script for user's cert's/key's.
  Do we want an intermediate CA?
- More research on bridging and forwarding of traffic
+ Web service / program to run on aggregator to retrieve certificates? 
+ Set up virtual NIC [see instructions below!]
  etc..
 
 
@@ -121,7 +122,7 @@ echo '--------PicketFence IPTables Configuration--------'
 
 #----Variables----#
 WAN_IF=eth0
-LAN_IF=eth1
+LAN_IF=eth1 [name of the 2nd/virtual nic]
 VPN_IF=tun0
 LAN_NET=192.168.xxx.0/yy
 VPN_NET=192.168.zzz.0/aa
@@ -285,4 +286,16 @@ iptables -A FORWARD -i $WAN_IF -j DROP
 iptables -A FORWARD -o $WAN_IF -j DROP
 
 echo '--------*end* PicketFence IPTables Configuration--------'
+
+-----For Use in Test Environment only!-----
+To set up a virtual NIC:
+  nano /etc/network/interfaces
+  # Add the following
+    auto eth0:1
+    allow-hotplug eth0:1  **(do we need this line? research some more)**
+    iface eth0:1 inet static **(What other specifiers do we put rather than inet? or is inet the only one?)**
+    address 192.168.1.248  (Sample ip, change as you wish)
+    netmask 255.255.255.0  (Sample netmask, change as you wish)
+    gateway 192.168.1.254  (Sample gateway, change as you wish)
+-----*end* For Use in Test Environment only!-----
 ```
