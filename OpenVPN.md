@@ -29,9 +29,9 @@ Additional Notes on test configurations for server/client [.conf files] and forw
 Forwarding traffic via VPN:
 
 echo 1 > /proc/sys/net/ipv4/ip_forward
-
 edit : /etc/sysctl.conf
 uncomment "net.ipv4.ip_forward = 1" to make it permanent
+uncomment "net.ipv6.blahblah = 1" to enable ipv6 forwarding?
 
 iptables -A FORWARD -i eth0 -o tun0 -m state --state ESTABLISHED,RELATED, -j ACCEPT
 iptables -A FORWARD -s 10.9.8.0/24 -o eth0 -j ACCEPT  [We may have to change the address block]
