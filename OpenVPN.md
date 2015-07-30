@@ -7,26 +7,21 @@ Allowing for secure connections [VPN w/ TLS]
 # Installation
 ```shell
 sudo apt-get install openvpn bridge-utils
-apt-get install easy-rsa
-cd /usr/share/easy-rsa
+sudo apt-get install easy-rsa
+cp /usr/share/easy-rsa/* /usr/share/openvpn/
 #####
 #Look into sed to edit line where KEY_SIZE is added
 ####
-sudo sed -i 's/export KEY_SIZE=2048/export KEY_SIZE=4096/g' 
-vars source ./vars
+sudo sed -i 's/export KEY_SIZE=2048/export KEY_SIZE=4096/g'
+./clean-all
+source ./vars
 # change build-ca: remove interact add pass
-sudo ./clean-all
 ./pkitool --pass --initca
-#add password (should be user)
-./build-dh [Takes a while, so run it in background]
-## 
-# sed -ir 
-### figure out how to distribute password
+./build-dh [Takes a while, so run it in background or another terminal!]
 ./pkitool --pass --server [name]
+
 # do for each userl
 ./pkitool --pass Dude 
-
-
 
 # Additional Notes
 Additional Notes on test configurations for server/client [.conf files] and forwarding of IPv4 Traffic:
