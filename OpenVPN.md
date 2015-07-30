@@ -294,3 +294,15 @@ To set up a virtual NIC:
     gateway 192.168.1.254  (Sample gateway, change as you wish)
 -----*end* For Use in Test Environment only!-----
 ```
+# Setting up iPhone
+1: Download the OpenVPN application on your iPhone device
+2: On your (possibly Mac) computer grab the following files: client.ovpn,client.crt,client.key by running this command in the terminal (replacing necessary directories and usernames).
+```
+scp client@10.0.91.141:/SomeDir/\{client.ovpn,client.crt,client.key\} /some/other/dir
+```
+3: Open iTunes
+4: Select iPhone device
+5: Open the "Apps" tab
+6: Scroll to the OpenVPN application
+7: Add all the files you just grabbed
+8: Sync your device
